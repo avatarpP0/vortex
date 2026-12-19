@@ -1,3 +1,5 @@
+export type Language = 'en' | 'ar';
+
 export type Category = 'Shoes' | 'Hoodies' | 'Accessories';
 
 export type FilterCategory = 'All' | Category;

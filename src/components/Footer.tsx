@@ -1,14 +1,18 @@
 import { FormEvent, useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
-import { FilterCategory } from '../types';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { CATEGORY_LABELS, UI_TEXT } from '../i18n';
+import { FilterCategory, Language } from '../types';
 
 interface FooterProps {
+  lang: Language;
   onSelectCategory: (category: FilterCategory) => void;
 }
 
-export default function Footer({ onSelectCategory }: FooterProps) {
+export default function Footer({ lang, onSelectCategory }: FooterProps) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const t = UI_TEXT[lang].footer;
+  const isRtl = lang === 'ar';
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -30,14 +34,14 @@ export default function Footer({ onSelectCategory }: FooterProps) {
               VORTEX
             </a>
             <p className="text-sm text-zinc-400 max-w-sm leading-relaxed">
-              Architectural streetwear and footwear studio. Independent releases from Milan, Lisbon, and Tokyo workshops.
+              {t.tagline}
             </p>
           </div>
 
           {/* Shop Links */}
           <div className="md:col-span-3 space-y-3">
             <h3 className="text-xs font-semibold text-zinc-300 tracking-wide">
-              Collection
+              {t.collectionTitle}
             </h3>
             <ul className="space-y-2.5 text-sm text-zinc-400">
               {(['All', 'Shoes', 'Hoodies', 'Accessories'] as FilterCategory[]).map(
@@ -48,7 +52,9 @@ export default function Footer({ onSelectCategory }: FooterProps) {
                       onClick={() => onSelectCategory(cat)}
                       className="hover:text-[#F4F4F5] transition-colors"
                     >
-                      {cat === 'All' ? 'All Releases' : cat}
+                      {cat === 'All'
+                        ? t.allReleases
+                        : CATEGORY_LABELS[lang][cat]}
                     </a>
                   </li>
                 )
@@ -59,21 +65,21 @@ export default function Footer({ onSelectCategory }: FooterProps) {
           {/* Drop Dispatch Newsletter */}
           <div className="md:col-span-4 space-y-3">
             <h3 className="text-xs font-semibold text-zinc-300 tracking-wide">
-              Early Access
+              {t.earlyAccessTitle}
             </h3>
             <p className="text-sm text-zinc-400 leading-relaxed">
-              Receive private links ahead of upcoming footwear and fleece drops.
+              {t.earlyAccessBody}
             </p>
 
             {subscribed ? (
               <div className="inline-flex items-center gap-2 text-sm text-[#F4F4F5] pt-2">
                 <Check className="w-4 h-4 text-[#E11D48] stroke-[2.25]" />
-                <span>You&apos;re on the list for next release.</span>
+                <span>{t.subscribedMessage}</span>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="flex pt-1">
                 <label htmlFor="newsletter-email" className="sr-only">
-                  Email address
+                  {t.emailPlaceholder}
                 </label>
                 <input
                   id="newsletter-email"
@@ -81,15 +87,19 @@ export default function Footer({ onSelectCategory }: FooterProps) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  className="flex-1 min-w-0 bg-[#141417] border border-zinc-800 border-r-0 px-3.5 py-2.5 min-h-[42px] text-sm text-[#F4F4F5] placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500"
+                  placeholder={t.emailPlaceholder}
+                  className="flex-1 min-w-0 bg-[#141417] border border-zinc-800 px-3.5 py-2.5 min-h-[42px] text-sm text-[#F4F4F5] placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500"
                 />
                 <button
                   type="submit"
-                  aria-label="Subscribe to release updates"
+                  aria-label={t.earlyAccessTitle}
                   className="px-4 py-2.5 min-h-[42px] bg-[#F4F4F5] text-[#0A0A0B] hover:bg-white transition-colors inline-flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
                 >
-                  <ArrowRight className="w-4 h-4 stroke-[2]" />
+                  {isRtl ? (
+                    <ArrowLeft className="w-4 h-4 stroke-[2]" />
+                  ) : (
+                    <ArrowRight className="w-4 h-4 stroke-[2]" />
+                  )}
                 </button>
               </form>
             )}
@@ -97,11 +107,17 @@ export default function Footer({ onSelectCategory }: FooterProps) {
         </div>
 
         <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-500">
-          <p>© {new Date().getFullYear()} VORTEX Studio. All rights reserved.</p>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <p>{t.copyright(new Date().getFullYear())}</p>
+            <span aria-hidden="true" className="hidden sm:inline text-zinc-700">
+              ·
+            </span>
+            <p className="text-zinc-300 font-medium">{t.madeBy}</p>
+          </div>
           <div className="flex items-center gap-5">
-            <span>Free express shipping over $350</span>
+            <span>{t.shippingNote}</span>
             <span aria-hidden="true">·</span>
-            <span>30-day returns</span>
+            <span>{t.returnsNote}</span>
           </div>
         </div>
       </div>

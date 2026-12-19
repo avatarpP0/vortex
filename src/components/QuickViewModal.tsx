@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
-import { Product } from '../types';
+import { getLocalizedProduct, UI_TEXT } from '../i18n';
+import { Language, Product } from '../types';
 import ProductImage from './ProductImage';
 
 interface QuickViewModalProps {
+  lang: Language;
   product: Product | null;
   onClose: () => void;
   onAddToCart: (
@@ -15,6 +17,7 @@ interface QuickViewModalProps {
 }
 
 export default function QuickViewModal({
+  lang,
   product,
   onClose,
   onAddToCart,
@@ -22,10 +25,10 @@ export default function QuickViewModal({
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColorway, setSelectedColorway] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
+  const t = UI_TEXT[lang].quickView;
 
   useEffect(() => {
     if (!product) return;
-    // Pick a sensible default size (middle size for shoes/hoodies, One Size for accessories)
     const defaultSize =
       product.sizes.length >= 4
         ? product.sizes[Math.floor(product.sizes.length / 2)]
@@ -51,6 +54,7 @@ export default function QuickViewModal({
 
   if (!product) return null;
 
+  const localized = getLocalizedProduct(product, lang);
   const lineTotal = product.price * quantity;
 
   const handleAdd = () => {
@@ -74,14 +78,14 @@ export default function QuickViewModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close quick view"
-          className="absolute top-4 right-4 z-10 w-10 h-10 flex items-center justify-center bg-[#0A0A0B]/80 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-600 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
+          aria-label={t.close}
+          className="absolute top-4 end-4 z-10 w-10 h-10 flex items-center justify-center bg-[#0A0A0B]/80 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-600 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
         >
           <X className="w-4 h-4 stroke-[2]" />
         </button>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-          {/* Left Studio Gallery */}
+          {/* Studio Gallery */}
           <div className="lg:col-span-6 bg-[#18181B] relative min-h-[280px] sm:min-h-[360px] lg:min-h-full">
             <ProductImage
               src={product.image}
@@ -89,32 +93,31 @@ export default function QuickViewModal({
               loading="eager"
               className="w-full h-full object-cover object-center"
             />
-            {product.tag && (
-              <span className="absolute top-4 left-4 text-[11px] font-semibold tracking-wide text-[#F4F4F5] bg-[#0A0A0B]/80 backdrop-blur-sm px-2.5 py-1 border border-zinc-700/70">
-                {product.tag}
+            {localized.tag && (
+              <span className="absolute top-4 start-4 text-[11px] font-semibold tracking-wide text-[#F4F4F5] bg-[#0A0A0B]/80 backdrop-blur-sm px-2.5 py-1 border border-zinc-700/70">
+                {localized.tag}
               </span>
             )}
           </div>
 
-          {/* Right Purchase Module */}
+          {/* Purchase Module */}
           <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-6">
             <div className="space-y-5">
-              {/* Unboxed Metadata */}
               <div>
                 <div className="flex items-center gap-2 text-xs text-zinc-400 mb-2">
-                  <span>{product.category}</span>
+                  <span>{localized.categoryLabel}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{product.subcategory}</span>
+                  <span>{localized.subcategory}</span>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono">{product.sku}</span>
                 </div>
 
-                <div className="flex items-baseline justify-between gap-4 pr-8 lg:pr-10">
+                <div className="flex items-baseline justify-between gap-4 pe-8 lg:pe-10">
                   <h2
                     id="quick-view-title"
                     className="font-display font-bold text-3xl sm:text-4xl text-[#F4F4F5] leading-tight"
                   >
-                    {product.name}
+                    {localized.name}
                   </h2>
                 </div>
 
@@ -124,15 +127,17 @@ export default function QuickViewModal({
               </div>
 
               <p className="text-sm text-zinc-400 leading-relaxed">
-                {product.description}
+                {localized.description}
               </p>
 
               {/* Colorway Selector */}
               <div className="space-y-2.5 pt-2 border-t border-zinc-800/80">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-zinc-400">Colorway</span>
+                  <span className="font-medium text-zinc-400">
+                    {t.colorway}
+                  </span>
                   <span className="text-[#F4F4F5] font-medium">
-                    {selectedColorway}
+                    {localized.getColorwayLabel(selectedColorway)}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -143,7 +148,7 @@ export default function QuickViewModal({
                         key={color.name}
                         type="button"
                         onClick={() => setSelectedColorway(color.name)}
-                        aria-label={`Select colorway ${color.name}`}
+                        aria-label={localized.getColorwayLabel(color.name)}
                         aria-pressed={isSelected}
                         className={`w-8 h-8 flex items-center justify-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48] ${
                           isSelected
@@ -164,8 +169,10 @@ export default function QuickViewModal({
               {/* Size Selector */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-zinc-400">Select Size</span>
-                  <span className="text-zinc-500">In Stock</span>
+                  <span className="font-medium text-zinc-400">
+                    {t.selectSize}
+                  </span>
+                  <span className="text-zinc-500">{t.inStock}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {product.sizes.map((size) => {
@@ -182,21 +189,21 @@ export default function QuickViewModal({
                             : 'bg-[#0A0A0B] text-zinc-300 border-zinc-800 hover:border-zinc-500'
                         }`}
                       >
-                        {size}
+                        {localized.getSizeLabel(size)}
                       </button>
                     );
                   })}
                 </div>
-                <p className="text-xs text-zinc-500">{product.fitNote}</p>
+                <p className="text-xs text-zinc-500">{localized.fitNote}</p>
               </div>
 
               {/* Material Specifications */}
               <div className="space-y-2 pt-3 border-t border-zinc-800/80">
                 <h3 className="text-xs font-semibold text-zinc-300">
-                  Construction Details
+                  {t.construction}
                 </h3>
                 <ul className="space-y-1.5 text-xs text-zinc-400">
-                  {product.materials.map((item) => (
+                  {localized.materials.map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <span
                         aria-hidden="true"
@@ -217,7 +224,7 @@ export default function QuickViewModal({
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  aria-label="Decrease quantity"
+                  aria-label={t.decreaseQty}
                   className="w-10 h-11 flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
                 >
                   <Minus className="w-3.5 h-3.5" />
@@ -228,7 +235,7 @@ export default function QuickViewModal({
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(10, q + 1))}
-                  aria-label="Increase quantity"
+                  aria-label={t.increaseQty}
                   className="w-10 h-11 flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -241,7 +248,7 @@ export default function QuickViewModal({
                 className="flex-1 min-h-[44px] px-5 py-3 bg-[#F4F4F5] text-[#0A0A0B] text-sm font-semibold hover:bg-white transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121215]"
               >
                 <ShoppingBag className="w-4 h-4 stroke-[2]" />
-                <span>Add to Bag</span>
+                <span>{t.addToBag}</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums">${lineTotal}</span>
               </button>

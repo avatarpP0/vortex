@@ -11,12 +11,15 @@ import {
 } from 'lucide-react';
 import {
   FREE_SHIPPING_THRESHOLD,
+  PRODUCTS,
   STANDARD_SHIPPING_FEE,
 } from '../data/products';
-import { CartItem, OrderReceipt } from '../types';
+import { getLocalizedProduct, UI_TEXT } from '../i18n';
+import { CartItem, Language, OrderReceipt } from '../types';
 import ProductImage from './ProductImage';
 
 interface CartDrawerProps {
+  lang: Language;
   isOpen: boolean;
   items: CartItem[];
   onClose: () => void;
@@ -28,6 +31,7 @@ interface CartDrawerProps {
 type DrawerStep = 'bag' | 'checkout' | 'confirmed';
 
 export default function CartDrawer({
+  lang,
   isOpen,
   items,
   onClose,
@@ -46,9 +50,11 @@ export default function CartDrawer({
   });
   const [formError, setFormError] = useState('');
 
+  const t = UI_TEXT[lang].cart;
+  const isRtl = lang === 'ar';
+
   useEffect(() => {
     if (!isOpen) {
-      // Reset back to bag step next time drawer opens after completing an order
       if (step === 'confirmed') {
         const timer = setTimeout(() => {
           setStep('bag');
@@ -101,7 +107,7 @@ export default function CartDrawer({
       !formState.city.trim() ||
       !formState.postalCode.trim()
     ) {
-      setFormError('Please complete all required shipping fields.');
+      setFormError(t.validationError);
       return;
     }
     setFormError('');
@@ -129,10 +135,14 @@ export default function CartDrawer({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Shopping Bag"
+      aria-label={t.bagTitle}
     >
       <aside
-        className="w-full max-w-md h-full bg-[#121215] border-l border-zinc-800 flex flex-col shadow-2xl animate-vortex-slide-right"
+        className={`w-full max-w-md h-full bg-[#121215] ${
+          isRtl
+            ? 'border-r animate-vortex-slide-left'
+            : 'border-l animate-vortex-slide-right'
+        } border-zinc-800 flex flex-col shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
@@ -142,16 +152,20 @@ export default function CartDrawer({
               <button
                 type="button"
                 onClick={() => setStep('bag')}
-                aria-label="Back to bag"
-                className="p-1.5 -ml-1.5 text-zinc-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
+                aria-label={t.back}
+                className="p-1.5 text-zinc-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
               >
-                <ArrowLeft className="w-4 h-4" />
+                {isRtl ? (
+                  <ArrowRight className="w-4 h-4" />
+                ) : (
+                  <ArrowLeft className="w-4 h-4" />
+                )}
               </button>
             )}
             <h2 className="font-display text-2xl font-bold tracking-wide text-[#F4F4F5]">
-              {step === 'bag' && 'Your Bag'}
-              {step === 'checkout' && 'Checkout'}
-              {step === 'confirmed' && 'Order Confirmed'}
+              {step === 'bag' && t.bagTitle}
+              {step === 'checkout' && t.checkoutTitle}
+              {step === 'confirmed' && t.confirmedTitle}
             </h2>
             {step === 'bag' && (
               <span className="font-mono text-xs text-zinc-500 tabular-nums">
@@ -163,7 +177,7 @@ export default function CartDrawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close shopping bag"
+            aria-label={t.close}
             className="w-9 h-9 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
           >
             <X className="w-4 h-4 stroke-[2]" />
@@ -173,23 +187,12 @@ export default function CartDrawer({
         {/* Step: BAG */}
         {step === 'bag' && (
           <>
-            {/* Free Shipping Progress Bar */}
             {items.length > 0 && (
               <div className="px-6 py-3.5 bg-[#0F0F12] border-b border-zinc-800/80 shrink-0">
                 <p className="text-xs text-zinc-300 mb-2">
-                  {remainingForFreeShipping > 0 ? (
-                    <>
-                      Add{' '}
-                      <span className="font-mono font-medium text-white tabular-nums">
-                        ${remainingForFreeShipping}
-                      </span>{' '}
-                      more for complimentary express shipping.
-                    </>
-                  ) : (
-                    <span>
-                      You qualify for complimentary express shipping.
-                    </span>
-                  )}
+                  {remainingForFreeShipping > 0
+                    ? t.freeShippingMore(remainingForFreeShipping)
+                    : t.freeShippingUnlocked}
                 </p>
                 <div className="h-1 w-full bg-zinc-800 overflow-hidden">
                   <div
@@ -200,7 +203,6 @@ export default function CartDrawer({
               </div>
             )}
 
-            {/* Itemized List */}
             <div className="flex-1 overflow-y-auto px-6 py-6">
               {items.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-12">
@@ -208,107 +210,123 @@ export default function CartDrawer({
                     <ShoppingBag className="w-5 h-5 stroke-[1.5]" />
                   </div>
                   <p className="text-base font-semibold text-[#F4F4F5] mb-1.5">
-                    Your bag is empty
+                    {t.emptyTitle}
                   </p>
                   <p className="text-sm text-zinc-400 max-w-xs mb-6">
-                    Explore the collection to add sneakers, heavyweight fleece, or accessories.
+                    {t.emptyBody}
                   </p>
                   <button
                     type="button"
                     onClick={onClose}
                     className="px-5 py-2.5 min-h-[42px] bg-[#F4F4F5] text-[#0A0A0B] text-xs font-semibold hover:bg-white transition-colors cursor-pointer"
                   >
-                    Continue Shopping
+                    {t.continueShopping}
                   </button>
                 </div>
               ) : (
                 <ul className="divide-y divide-zinc-800/80">
-                  {items.map((item) => (
-                    <li
-                      key={item.key}
-                      className="flex gap-4 py-5 first:pt-0 last:pb-0"
-                    >
-                      <div className="w-24 h-20 bg-[#18181B] border border-zinc-800/80 shrink-0 overflow-hidden">
-                        <ProductImage
-                          src={item.image}
-                          alt={item.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
+                  {items.map((item) => {
+                    const sourceProduct = PRODUCTS.find(
+                      (p) => p.id === item.productId
+                    );
+                    const localized = sourceProduct
+                      ? getLocalizedProduct(sourceProduct, lang)
+                      : null;
+                    const displayName = localized?.name ?? item.name;
+                    const displayColor =
+                      localized?.getColorwayLabel(item.colorway) ??
+                      item.colorway;
+                    const displaySize =
+                      localized?.getSizeLabel(item.size) ?? item.size;
 
-                      <div className="flex-1 min-w-0 flex flex-col justify-between">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-semibold text-[#F4F4F5] truncate">
-                              {item.name}
-                            </h3>
-                            <p className="text-xs text-zinc-400 mt-0.5 truncate">
-                              {item.colorway} · {item.size}
-                            </p>
-                          </div>
-                          <span className="font-mono text-sm text-[#F4F4F5] tabular-nums shrink-0">
-                            ${item.price * item.quantity}
-                          </span>
+                    return (
+                      <li
+                        key={item.key}
+                        className="flex gap-4 py-5 first:pt-0 last:pb-0"
+                      >
+                        <div className="w-24 h-20 bg-[#18181B] border border-zinc-800/80 shrink-0 overflow-hidden">
+                          <ProductImage
+                            src={item.image}
+                            alt={displayName}
+                            className="w-full h-full object-cover"
+                          />
                         </div>
 
-                        <div className="flex items-center justify-between mt-3">
-                          <div className="inline-flex items-center border border-zinc-800 bg-[#0A0A0B]">
-                            <button
-                              type="button"
-                              onClick={() => onUpdateQuantity(item.key, -1)}
-                              aria-label={`Decrease quantity of ${item.name}`}
-                              className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="w-7 text-center font-mono text-xs tabular-nums text-[#F4F4F5]">
-                              {item.quantity}
+                        <div className="flex-1 min-w-0 flex flex-col justify-between">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h3 className="text-sm font-semibold text-[#F4F4F5] truncate">
+                                {displayName}
+                              </h3>
+                              <p className="text-xs text-zinc-400 mt-0.5 truncate">
+                                {displayColor} · {displaySize}
+                              </p>
+                            </div>
+                            <span className="font-mono text-sm text-[#F4F4F5] tabular-nums shrink-0">
+                              ${item.price * item.quantity}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() => onUpdateQuantity(item.key, 1)}
-                              aria-label={`Increase quantity of ${item.name}`}
-                              className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
-                            >
-                              <Plus className="w-3 h-3" />
-                            </button>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => onRemoveItem(item.key)}
-                            aria-label={`Remove ${item.name} from bag`}
-                            className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-[#E11D48] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Remove</span>
-                          </button>
+                          <div className="flex items-center justify-between mt-3">
+                            <div className="inline-flex items-center border border-zinc-800 bg-[#0A0A0B]">
+                              <button
+                                type="button"
+                                onClick={() => onUpdateQuantity(item.key, -1)}
+                                aria-label={`- ${displayName}`}
+                                className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="w-7 text-center font-mono text-xs tabular-nums text-[#F4F4F5]">
+                                {item.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => onUpdateQuantity(item.key, 1)}
+                                aria-label={`+ ${displayName}`}
+                                className="w-8 h-8 flex items-center justify-center text-zinc-400 hover:text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => onRemoveItem(item.key)}
+                              aria-label={`${t.remove} ${displayName}`}
+                              className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-[#E11D48] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>{t.remove}</span>
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
 
-            {/* Subtotal & Checkout Action */}
             {items.length > 0 && (
               <div className="p-6 bg-[#0F0F12] border-t border-zinc-800/80 space-y-4 shrink-0">
                 <div className="space-y-2 text-sm">
                   <div className="flex items-center justify-between text-zinc-400">
-                    <span>Subtotal</span>
+                    <span>{t.subtotal}</span>
                     <span className="font-mono text-[#F4F4F5] tabular-nums">
                       ${subtotal.toFixed(2)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-zinc-400">
-                    <span>Express Shipping</span>
+                    <span>{t.shipping}</span>
                     <span className="font-mono text-[#F4F4F5] tabular-nums">
-                      {shipping === 0 ? 'Free' : `$${shipping.toFixed(2)}`}
+                      {shipping === 0 ? t.free : `$${shipping.toFixed(2)}`}
                     </span>
                   </div>
                   <div className="pt-2.5 mt-1 border-t border-zinc-800 flex items-center justify-between">
-                    <span className="font-semibold text-[#F4F4F5]">Total</span>
+                    <span className="font-semibold text-[#F4F4F5]">
+                      {t.total}
+                    </span>
                     <span className="font-mono text-lg font-medium text-[#F4F4F5] tabular-nums">
                       ${total.toFixed(2)}
                     </span>
@@ -320,8 +338,12 @@ export default function CartDrawer({
                   onClick={() => setStep('checkout')}
                   className="w-full min-h-[46px] px-5 py-3 bg-[#F4F4F5] text-[#0A0A0B] text-sm font-semibold hover:bg-white transition-colors inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
                 >
-                  <span>Proceed to Checkout</span>
-                  <ArrowRight className="w-4 h-4 stroke-[2]" />
+                  <span>{t.proceedToCheckout}</span>
+                  {isRtl ? (
+                    <ArrowLeft className="w-4 h-4 stroke-[2]" />
+                  ) : (
+                    <ArrowRight className="w-4 h-4 stroke-[2]" />
+                  )}
                 </button>
               </div>
             )}
@@ -336,7 +358,7 @@ export default function CartDrawer({
           >
             <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4">
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Enter your dispatch details to confirm your order. Demo checkout — no real payment is charged.
+                {t.checkoutNote}
               </p>
 
               {formError && (
@@ -354,7 +376,7 @@ export default function CartDrawer({
                     htmlFor="checkout-name"
                     className="block text-xs font-medium text-zinc-300 mb-1.5"
                   >
-                    Full Name
+                    {t.fullName}
                   </label>
                   <input
                     id="checkout-name"
@@ -364,7 +386,7 @@ export default function CartDrawer({
                     onChange={(e) =>
                       setFormState((s) => ({ ...s, fullName: e.target.value }))
                     }
-                    placeholder="Jordan Mercer"
+                    placeholder={t.placeholders.name}
                     className="w-full bg-[#0A0A0B] border border-zinc-800 px-3.5 py-2.5 min-h-[42px] text-sm text-[#F4F4F5] placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
                   />
                 </div>
@@ -374,7 +396,7 @@ export default function CartDrawer({
                     htmlFor="checkout-email"
                     className="block text-xs font-medium text-zinc-300 mb-1.5"
                   >
-                    Email Address
+                    {t.email}
                   </label>
                   <input
                     id="checkout-email"
@@ -384,7 +406,7 @@ export default function CartDrawer({
                     onChange={(e) =>
                       setFormState((s) => ({ ...s, email: e.target.value }))
                     }
-                    placeholder="jordan@example.com"
+                    placeholder={t.placeholders.email}
                     className="w-full bg-[#0A0A0B] border border-zinc-800 px-3.5 py-2.5 min-h-[42px] text-sm text-[#F4F4F5] placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
                   />
                 </div>
@@ -394,7 +416,7 @@ export default function CartDrawer({
                     htmlFor="checkout-address"
                     className="block text-xs font-medium text-zinc-300 mb-1.5"
                   >
-                    Shipping Address
+                    {t.address}
                   </label>
                   <input
                     id="checkout-address"
@@ -404,7 +426,7 @@ export default function CartDrawer({
                     onChange={(e) =>
                       setFormState((s) => ({ ...s, address: e.target.value }))
                     }
-                    placeholder="420 Mercer Street, Apt 4B"
+                    placeholder={t.placeholders.address}
                     className="w-full bg-[#0A0A0B] border border-zinc-800 px-3.5 py-2.5 min-h-[42px] text-sm text-[#F4F4F5] placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
                   />
                 </div>
@@ -415,7 +437,7 @@ export default function CartDrawer({
                       htmlFor="checkout-city"
                       className="block text-xs font-medium text-zinc-300 mb-1.5"
                     >
-                      City
+                      {t.city}
                     </label>
                     <input
                       id="checkout-city"
@@ -425,7 +447,7 @@ export default function CartDrawer({
                       onChange={(e) =>
                         setFormState((s) => ({ ...s, city: e.target.value }))
                       }
-                      placeholder="New York"
+                      placeholder={t.placeholders.city}
                       className="w-full bg-[#0A0A0B] border border-zinc-800 px-3.5 py-2.5 min-h-[42px] text-sm text-[#F4F4F5] placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
                     />
                   </div>
@@ -434,7 +456,7 @@ export default function CartDrawer({
                       htmlFor="checkout-postal"
                       className="block text-xs font-medium text-zinc-300 mb-1.5"
                     >
-                      Postal Code
+                      {t.postalCode}
                     </label>
                     <input
                       id="checkout-postal"
@@ -447,7 +469,7 @@ export default function CartDrawer({
                           postalCode: e.target.value,
                         }))
                       }
-                      placeholder="10012"
+                      placeholder={t.placeholders.postal}
                       className="w-full bg-[#0A0A0B] border border-zinc-800 px-3.5 py-2.5 min-h-[42px] text-sm text-[#F4F4F5] placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
                     />
                   </div>
@@ -458,8 +480,8 @@ export default function CartDrawer({
             <div className="p-6 bg-[#0F0F12] border-t border-zinc-800/80 space-y-4 shrink-0">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-zinc-400">
-                  Order Total ({itemCount}{' '}
-                  {itemCount === 1 ? 'item' : 'items'})
+                  {t.orderTotal} ({itemCount}{' '}
+                  {itemCount === 1 ? t.item : t.items})
                 </span>
                 <span className="font-mono text-lg font-medium text-[#F4F4F5] tabular-nums">
                   ${total.toFixed(2)}
@@ -469,7 +491,7 @@ export default function CartDrawer({
                 type="submit"
                 className="w-full min-h-[46px] px-5 py-3 bg-[#F4F4F5] text-[#0A0A0B] text-sm font-semibold hover:bg-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
               >
-                Place Order
+                {t.placeOrder}
               </button>
             </div>
           </form>
@@ -485,40 +507,39 @@ export default function CartDrawer({
 
               <div className="space-y-2">
                 <p className="font-mono text-xs text-zinc-400">
-                  Order #{receipt.orderNumber}
+                  {t.orderLabel} #{receipt.orderNumber}
                 </p>
                 <h3 className="font-display text-3xl font-bold text-[#F4F4F5]">
-                  Preparing Shipment
+                  {t.preparingShipment}
                 </h3>
                 <p className="text-sm text-zinc-400 leading-relaxed">
-                  Thank you, {receipt.customerName}. Your confirmation summary has been recorded for{' '}
-                  <span className="text-zinc-200">{receipt.email}</span>.
+                  {t.thankYou(receipt.customerName, receipt.email)}
                 </p>
               </div>
 
               <div className="pt-5 border-t border-zinc-800/80 space-y-2.5 text-sm">
                 <div className="flex justify-between text-zinc-400">
-                  <span>Dispatch Address</span>
-                  <span className="text-right text-zinc-200 max-w-[60%]">
+                  <span>{t.dispatchAddress}</span>
+                  <span className="text-end text-zinc-200 max-w-[60%]">
                     {receipt.address}, {receipt.city} {receipt.postalCode}
                   </span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
-                  <span>Items</span>
+                  <span>{t.items}</span>
                   <span className="font-mono text-zinc-200 tabular-nums">
                     {receipt.itemCount}
                   </span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
-                  <span>Shipping</span>
+                  <span>{t.shipping}</span>
                   <span className="font-mono text-zinc-200 tabular-nums">
                     {receipt.shipping === 0
-                      ? 'Free'
+                      ? t.free
                       : `$${receipt.shipping.toFixed(2)}`}
                   </span>
                 </div>
                 <div className="pt-2.5 border-t border-zinc-800 flex justify-between font-semibold text-[#F4F4F5]">
-                  <span>Total Paid</span>
+                  <span>{t.totalPaid}</span>
                   <span className="font-mono tabular-nums">
                     ${receipt.total.toFixed(2)}
                   </span>
@@ -531,7 +552,7 @@ export default function CartDrawer({
               onClick={onClose}
               className="w-full mt-8 min-h-[46px] px-5 py-3 bg-[#F4F4F5] text-[#0A0A0B] text-sm font-semibold hover:bg-white transition-colors cursor-pointer"
             >
-              Continue Shopping
+              {t.continueShopping}
             </button>
           </div>
         )}

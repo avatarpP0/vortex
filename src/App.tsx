@@ -8,9 +8,11 @@ import Hero from './components/Hero';
 import Navbar from './components/Navbar';
 import QuickViewModal from './components/QuickViewModal';
 import { HERO_PRODUCT_ID, PRODUCTS } from './data/products';
-import { CartItem, FilterCategory, Product, SortOption } from './types';
+import { getLocalizedProduct, UI_TEXT } from './i18n';
+import { CartItem, FilterCategory, Language, Product, SortOption } from './types';
 
 const CART_STORAGE_KEY = 'vortex_cart_v1';
+const LANG_STORAGE_KEY = 'vortex_lang_v1';
 
 function loadInitialCart(): CartItem[] {
   try {
@@ -23,7 +25,18 @@ function loadInitialCart(): CartItem[] {
   }
 }
 
+function loadInitialLanguage(): Language {
+  try {
+    const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+    if (saved === 'ar' || saved === 'en') return saved;
+  } catch {
+    // Ignore storage errors
+  }
+  return 'en';
+}
+
 export default function App() {
+  const [lang, setLang] = useState<Language>(loadInitialLanguage);
   const [activeCategory, setActiveCategory] = useState<FilterCategory>('All');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [cart, setCart] = useState<CartItem[]>(loadInitialCart);
@@ -33,6 +46,16 @@ export default function App() {
 
   const featuredProduct =
     PRODUCTS.find((p) => p.id === HERO_PRODUCT_ID) ?? PRODUCTS[0];
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [lang]);
 
   useEffect(() => {
     try {
@@ -49,6 +72,10 @@ export default function App() {
   }, [toastMessage]);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const handleToggleLanguage = () => {
+    setLang((prev) => (prev === 'en' ? 'ar' : 'en'));
+  };
 
   const handleAddToCart = (
     product: Product,
@@ -86,7 +113,13 @@ export default function App() {
     if (openDrawer) {
       setIsCartOpen(true);
     } else {
-      setToastMessage(`Added ${product.name} (${size}) to bag`);
+      const localized = getLocalizedProduct(product, lang);
+      setToastMessage(
+        UI_TEXT[lang].catalog.addedToast(
+          localized.name,
+          localized.getSizeLabel(size)
+        )
+      );
     }
   };
 
@@ -122,19 +155,23 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#0A0A0B] text-[#F4F4F5] flex flex-col">
       <Navbar
+        lang={lang}
         cartCount={cartCount}
         activeCategory={activeCategory}
+        onToggleLanguage={handleToggleLanguage}
         onSelectCategory={setActiveCategory}
         onOpenCart={() => setIsCartOpen(true)}
       />
 
       <main className="flex-1">
         <Hero
+          lang={lang}
           featuredProduct={featuredProduct}
           onQuickView={setQuickViewProduct}
         />
 
         <CatalogSection
+          lang={lang}
           products={PRODUCTS}
           activeCategory={activeCategory}
           sortBy={sortBy}
@@ -144,12 +181,13 @@ export default function App() {
           onQuickAdd={handleQuickAdd}
         />
 
-        <CraftsmanshipSection />
+        <CraftsmanshipSection lang={lang} />
       </main>
 
-      <Footer onSelectCategory={setActiveCategory} />
+      <Footer lang={lang} onSelectCategory={setActiveCategory} />
 
       <QuickViewModal
+        lang={lang}
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
         onAddToCart={(product, size, colorway, qty) =>
@@ -158,6 +196,7 @@ export default function App() {
       />
 
       <CartDrawer
+        lang={lang}
         isOpen={isCartOpen}
         items={cart}
         onClose={() => setIsCartOpen(false)}
@@ -171,7 +210,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-40 flex items-center gap-3 px-4 py-3 bg-[#18181B] border border-zinc-700 text-sm text-[#F4F4F5] shadow-xl animate-vortex-toast"
+          className="fixed bottom-6 end-6 z-40 flex items-center gap-3 px-4 py-3 bg-[#18181B] border border-zinc-700 text-sm text-[#F4F4F5] shadow-xl animate-vortex-toast"
         >
           <Check className="w-4 h-4 text-[#E11D48] stroke-[2.25] shrink-0" />
           <span>{toastMessage}</span>
@@ -181,9 +220,9 @@ export default function App() {
               setToastMessage(null);
               setIsCartOpen(true);
             }}
-            className="ml-2 text-xs font-semibold text-white underline underline-offset-4 hover:text-[#E11D48] transition-colors cursor-pointer"
+            className="ms-2 text-xs font-semibold text-white underline underline-offset-4 hover:text-[#E11D48] transition-colors cursor-pointer"
           >
-            View Bag
+            {UI_TEXT[lang].catalog.viewBag}
           </button>
         </div>
       )}
