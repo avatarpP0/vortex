@@ -1,0 +1,6 @@
+{
+  "name": "VORTEX",
+  "description": "Luxury streetwear and architectural sneakers storefront featuring dark-mode editorial presentation, filterable collections, quick-view product modal, and interactive slide-out shopping bag.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
