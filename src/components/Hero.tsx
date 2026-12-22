@@ -1,15 +1,17 @@
 import { ArrowLeft, ArrowRight, ArrowUpLeft, ArrowUpRight } from 'lucide-react';
 import { getLocalizedProduct, UI_TEXT } from '../i18n';
-import { Language, Product } from '../types';
+import { Currency, Language, Product } from '../types';
+import { formatPrice } from '../utils/currency';
 import ProductImage from './ProductImage';
 
 interface HeroProps {
   lang: Language;
+  currency: Currency;
   featuredProduct: Product;
   onQuickView: (product: Product) => void;
 }
 
-export default function Hero({ lang, featuredProduct, onQuickView }: HeroProps) {
+export default function Hero({ lang, currency, featuredProduct, onQuickView }: HeroProps) {
   const t = UI_TEXT[lang].hero;
   const localized = getLocalizedProduct(featuredProduct, lang);
   const isRtl = lang === 'ar';
@@ -90,7 +92,7 @@ export default function Hero({ lang, featuredProduct, onQuickView }: HeroProps) 
                   {localized.tag ?? t.inStock}
                 </p>
                 <p className="font-mono text-lg font-medium text-[#F4F4F5] tabular-nums">
-                  ${featuredProduct.price}
+                  {formatPrice(featuredProduct.price, currency, lang)}
                 </p>
               </div>
             </div>

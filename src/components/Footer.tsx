@@ -1,14 +1,25 @@
 import { FormEvent, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { FREE_SHIPPING_THRESHOLD } from '../data/products';
 import { CATEGORY_LABELS, UI_TEXT } from '../i18n';
-import { FilterCategory, Language } from '../types';
+import { Currency, FilterCategory, Language } from '../types';
+import { CURRENCY_LABELS, formatPrice } from '../utils/currency';
 
 interface FooterProps {
   lang: Language;
+  currency: Currency;
+  onCurrencyChange: (currency: Currency) => void;
   onSelectCategory: (category: FilterCategory) => void;
 }
 
-export default function Footer({ lang, onSelectCategory }: FooterProps) {
+const CURRENCIES: Currency[] = ['USD', 'EGP', 'SAR', 'EUR'];
+
+export default function Footer({
+  lang,
+  currency,
+  onCurrencyChange,
+  onSelectCategory,
+}: FooterProps) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const t = UI_TEXT[lang].footer;
@@ -20,6 +31,12 @@ export default function Footer({ lang, onSelectCategory }: FooterProps) {
     setSubscribed(true);
     setEmail('');
   };
+
+  const formattedThreshold = formatPrice(
+    FREE_SHIPPING_THRESHOLD,
+    currency,
+    lang
+  );
 
   return (
     <footer className="bg-[#0A0A0B] py-16 sm:py-20">
@@ -106,7 +123,7 @@ export default function Footer({ lang, onSelectCategory }: FooterProps) {
           </div>
         </div>
 
-        <div className="pt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-500">
+        <div className="pt-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 text-xs text-zinc-500">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
             <p>{t.copyright(new Date().getFullYear())}</p>
             <span aria-hidden="true" className="hidden sm:inline text-zinc-700">
@@ -114,10 +131,29 @@ export default function Footer({ lang, onSelectCategory }: FooterProps) {
             </span>
             <p className="text-zinc-300 font-medium">{t.madeBy}</p>
           </div>
-          <div className="flex items-center gap-5">
-            <span>{t.shippingNote}</span>
-            <span aria-hidden="true">·</span>
+
+          <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+            <span>{t.shippingNote(formattedThreshold)}</span>
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
             <span>{t.returnsNote}</span>
+
+            <label htmlFor="footer-currency" className="sr-only">
+              {t.currencyLabel}
+            </label>
+            <select
+              id="footer-currency"
+              value={currency}
+              onChange={(e) => onCurrencyChange(e.target.value as Currency)}
+              className="bg-[#141417] border border-zinc-800 text-zinc-200 text-xs font-medium px-2.5 py-1.5 min-h-[34px] focus:outline-none focus:border-zinc-500 cursor-pointer"
+            >
+              {CURRENCIES.map((code) => (
+                <option key={code} value={code}>
+                  {CURRENCY_LABELS[code][lang]}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>

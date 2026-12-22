@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { Heart, Minus, Plus, Ruler, ShoppingBag, X } from 'lucide-react';
 import { getLocalizedProduct, UI_TEXT } from '../i18n';
-import { Language, Product } from '../types';
+import { Currency, Language, Product } from '../types';
+import { formatPrice } from '../utils/currency';
 import ProductImage from './ProductImage';
 
 interface QuickViewModalProps {
   lang: Language;
+  currency: Currency;
   product: Product | null;
+  isSaved: boolean;
+  onToggleWishlist: (product: Product) => void;
   onClose: () => void;
   onAddToCart: (
     product: Product,
@@ -16,15 +20,36 @@ interface QuickViewModalProps {
   ) => void;
 }
 
+const SHOE_SIZE_CHART = [
+  ['US 7', '40', '25.0'],
+  ['US 8', '41', '26.0'],
+  ['US 9', '42.5', '27.0'],
+  ['US 10', '44', '28.0'],
+  ['US 11', '45', '29.0'],
+  ['US 12', '46', '30.0'],
+];
+
+const HOODIE_SIZE_CHART = [
+  ['XS', '58', '64'],
+  ['S', '61', '66'],
+  ['M', '64', '69'],
+  ['L', '67', '72'],
+  ['XL', '70', '74'],
+];
+
 export default function QuickViewModal({
   lang,
+  currency,
   product,
+  isSaved,
+  onToggleWishlist,
   onClose,
   onAddToCart,
 }: QuickViewModalProps) {
   const [selectedSize, setSelectedSize] = useState<string>('');
   const [selectedColorway, setSelectedColorway] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
+  const [showSizeGuide, setShowSizeGuide] = useState<boolean>(false);
   const t = UI_TEXT[lang].quickView;
 
   useEffect(() => {
@@ -36,6 +61,7 @@ export default function QuickViewModal({
     setSelectedSize(defaultSize);
     setSelectedColorway(product.colorways[0].name);
     setQuantity(1);
+    setShowSizeGuide(false);
   }, [product]);
 
   useEffect(() => {
@@ -121,9 +147,28 @@ export default function QuickViewModal({
                   </h2>
                 </div>
 
-                <p className="font-mono text-xl font-medium text-[#F4F4F5] tabular-nums mt-1.5">
-                  ${product.price}
-                </p>
+                <div className="flex items-center justify-between gap-4 mt-2">
+                  <p className="font-mono text-xl font-medium text-[#F4F4F5] tabular-nums">
+                    {formatPrice(product.price, currency, lang)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onToggleWishlist(product)}
+                    aria-pressed={isSaved}
+                    className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48] ${
+                      isSaved
+                        ? 'border-[#E11D48]/60 text-[#E11D48] bg-[#E11D48]/10'
+                        : 'border-zinc-800 text-zinc-400 hover:text-[#F4F4F5] hover:border-zinc-600'
+                    }`}
+                  >
+                    <Heart
+                      className={`w-3.5 h-3.5 ${
+                        isSaved ? 'fill-[#E11D48]' : 'stroke-[1.9]'
+                      }`}
+                    />
+                    <span>{isSaved ? t.savedItem : t.saveItem}</span>
+                  </button>
+                </div>
               </div>
 
               <p className="text-sm text-zinc-400 leading-relaxed">
@@ -166,14 +211,23 @@ export default function QuickViewModal({
                 </div>
               </div>
 
-              {/* Size Selector */}
+              {/* Size Selector + Size Guide Toggle */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-zinc-400">
                     {t.selectSize}
                   </span>
-                  <span className="text-zinc-500">{t.inStock}</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSizeGuide((prev) => !prev)}
+                    aria-expanded={showSizeGuide}
+                    className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white underline underline-offset-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D48]"
+                  >
+                    <Ruler className="w-3.5 h-3.5 stroke-[1.75]" />
+                    <span>{showSizeGuide ? t.hideSizeGuide : t.sizeGuide}</span>
+                  </button>
                 </div>
+
                 <div className="flex flex-wrap gap-2">
                   {product.sizes.map((size) => {
                     const isSelected = selectedSize === size;
@@ -194,6 +248,45 @@ export default function QuickViewModal({
                     );
                   })}
                 </div>
+
+                {showSizeGuide && (
+                  <div className="mt-3 p-3.5 bg-[#0A0A0B] border border-zinc-800/90 text-xs">
+                    {product.category === 'Accessories' ? (
+                      <p className="text-zinc-400">{t.accessoryGuideNote}</p>
+                    ) : (
+                      <table className="w-full text-start border-collapse">
+                        <thead>
+                          <tr className="border-b border-zinc-800 text-zinc-500">
+                            {(product.category === 'Shoes'
+                              ? t.shoeSizeHeaders
+                              : t.hoodieSizeHeaders
+                            ).map((header) => (
+                              <th
+                                key={header}
+                                className="py-1.5 font-medium text-start"
+                              >
+                                {header}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="font-mono tabular-nums text-zinc-300 divide-y divide-zinc-800/60">
+                          {(product.category === 'Shoes'
+                            ? SHOE_SIZE_CHART
+                            : HOODIE_SIZE_CHART
+                          ).map((row) => (
+                            <tr key={row[0]}>
+                              <td className="py-1.5 text-[#F4F4F5]">{row[0]}</td>
+                              <td className="py-1.5">{row[1]}</td>
+                              <td className="py-1.5">{row[2]}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                )}
+
                 <p className="text-xs text-zinc-500">{localized.fitNote}</p>
               </div>
 
@@ -250,7 +343,9 @@ export default function QuickViewModal({
                 <ShoppingBag className="w-4 h-4 stroke-[2]" />
                 <span>{t.addToBag}</span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono tabular-nums">${lineTotal}</span>
+                <span className="font-mono tabular-nums">
+                  {formatPrice(lineTotal, currency, lang)}
+                </span>
               </button>
             </div>
           </div>

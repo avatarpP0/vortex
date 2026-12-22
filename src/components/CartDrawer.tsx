@@ -6,6 +6,7 @@ import {
   Minus,
   Plus,
   ShoppingBag,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
@@ -15,11 +16,19 @@ import {
   STANDARD_SHIPPING_FEE,
 } from '../data/products';
 import { getLocalizedProduct, UI_TEXT } from '../i18n';
-import { CartItem, Language, OrderReceipt } from '../types';
+import {
+  AppliedPromo,
+  CartItem,
+  Currency,
+  Language,
+  OrderReceipt,
+} from '../types';
+import { formatPrice, PROMO_CODES } from '../utils/currency';
 import ProductImage from './ProductImage';
 
 interface CartDrawerProps {
   lang: Language;
+  currency: Currency;
   isOpen: boolean;
   items: CartItem[];
   onClose: () => void;
@@ -32,6 +41,7 @@ type DrawerStep = 'bag' | 'checkout' | 'confirmed';
 
 export default function CartDrawer({
   lang,
+  currency,
   isOpen,
   items,
   onClose,
@@ -41,6 +51,9 @@ export default function CartDrawer({
 }: CartDrawerProps) {
   const [step, setStep] = useState<DrawerStep>('bag');
   const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
+  const [promoError, setPromoError] = useState('');
   const [formState, setFormState] = useState({
     fullName: '',
     email: '',
@@ -84,19 +97,36 @@ export default function CartDrawer({
     0
   );
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const discount = appliedPromo
+    ? (subtotal * appliedPromo.percentOff) / 100
+    : 0;
+  const discountedSubtotal = Math.max(0, subtotal - discount);
   const shipping =
-    items.length === 0 || subtotal >= FREE_SHIPPING_THRESHOLD
+    items.length === 0 || discountedSubtotal >= FREE_SHIPPING_THRESHOLD
       ? 0
       : STANDARD_SHIPPING_FEE;
-  const total = subtotal + shipping;
+  const total = discountedSubtotal + shipping;
   const remainingForFreeShipping = Math.max(
     0,
-    FREE_SHIPPING_THRESHOLD - subtotal
+    FREE_SHIPPING_THRESHOLD - discountedSubtotal
   );
   const shippingProgress = Math.min(
     100,
-    Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100)
+    Math.round((discountedSubtotal / FREE_SHIPPING_THRESHOLD) * 100)
   );
+
+  const handleApplyPromo = (e: FormEvent) => {
+    e.preventDefault();
+    const code = promoInput.trim().toUpperCase();
+    const percentOff = PROMO_CODES[code];
+    if (!percentOff) {
+      setPromoError(t.promoInvalid);
+      return;
+    }
+    setPromoError('');
+    setAppliedPromo({ code, percentOff });
+    setPromoInput('');
+  };
 
   const handleCheckoutSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -121,10 +151,14 @@ export default function CartDrawer({
       city: formState.city.trim(),
       postalCode: formState.postalCode.trim(),
       subtotal,
+      discount,
+      promoCode: appliedPromo?.code,
       shipping,
       total,
       itemCount,
+      currency,
     });
+    setAppliedPromo(null);
     onClearCart();
     setStep('confirmed');
   };
@@ -191,7 +225,9 @@ export default function CartDrawer({
               <div className="px-6 py-3.5 bg-[#0F0F12] border-b border-zinc-800/80 shrink-0">
                 <p className="text-xs text-zinc-300 mb-2">
                   {remainingForFreeShipping > 0
-                    ? t.freeShippingMore(remainingForFreeShipping)
+                    ? t.freeShippingMore(
+                        formatPrice(remainingForFreeShipping, currency, lang)
+                      )
                     : t.freeShippingUnlocked}
                 </p>
                 <div className="h-1 w-full bg-zinc-800 overflow-hidden">
@@ -263,7 +299,11 @@ export default function CartDrawer({
                               </p>
                             </div>
                             <span className="font-mono text-sm text-[#F4F4F5] tabular-nums shrink-0">
-                              ${item.price * item.quantity}
+                              {formatPrice(
+                                item.price * item.quantity,
+                                currency,
+                                lang
+                              )}
                             </span>
                           </div>
 
@@ -310,17 +350,86 @@ export default function CartDrawer({
 
             {items.length > 0 && (
               <div className="p-6 bg-[#0F0F12] border-t border-zinc-800/80 space-y-4 shrink-0">
-                <div className="space-y-2 text-sm">
+                {/* Promo Code Input */}
+                <div className="space-y-2">
+                  {appliedPromo ? (
+                    <div className="flex items-center justify-between px-3 py-2 bg-[#141417] border border-zinc-800 text-xs">
+                      <span className="inline-flex items-center gap-1.5 text-zinc-200 font-medium">
+                        <Tag className="w-3.5 h-3.5 text-[#E11D48]" />
+                        {t.promoApplied(
+                          appliedPromo.code,
+                          appliedPromo.percentOff
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setAppliedPromo(null)}
+                        aria-label={t.promoRemove}
+                        className="text-zinc-500 hover:text-[#E11D48] transition-colors cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleApplyPromo} className="flex gap-2">
+                      <label htmlFor="promo-code-input" className="sr-only">
+                        {t.promoLabel}
+                      </label>
+                      <input
+                        id="promo-code-input"
+                        type="text"
+                        value={promoInput}
+                        onChange={(e) => {
+                          setPromoInput(e.target.value);
+                          if (promoError) setPromoError('');
+                        }}
+                        placeholder={t.promoPlaceholder}
+                        className="flex-1 min-w-0 bg-[#0A0A0B] border border-zinc-800 px-3 py-2 min-h-[38px] text-xs text-[#F4F4F5] placeholder:text-zinc-600 focus:outline-none focus:border-zinc-500"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3.5 py-2 min-h-[38px] border border-zinc-700 bg-[#141417] text-xs font-semibold text-zinc-200 hover:text-white hover:border-zinc-500 transition-colors shrink-0 cursor-pointer"
+                      >
+                        {t.promoApply}
+                      </button>
+                    </form>
+                  )}
+                  {promoError && (
+                    <p className="text-[11px] text-[#E11D48]">{promoError}</p>
+                  )}
+                </div>
+
+                {/* Totals */}
+                <div className="space-y-2 text-sm pt-1">
                   <div className="flex items-center justify-between text-zinc-400">
                     <span>{t.subtotal}</span>
                     <span className="font-mono text-[#F4F4F5] tabular-nums">
-                      ${subtotal.toFixed(2)}
+                      {formatPrice(subtotal, currency, lang, {
+                        decimals: true,
+                      })}
                     </span>
                   </div>
+                  {discount > 0 && (
+                    <div className="flex items-center justify-between text-[#E11D48]">
+                      <span>
+                        {t.discount} ({appliedPromo?.code})
+                      </span>
+                      <span className="font-mono tabular-nums">
+                        -
+                        {formatPrice(discount, currency, lang, {
+                          decimals: true,
+                        })}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between text-zinc-400">
                     <span>{t.shipping}</span>
                     <span className="font-mono text-[#F4F4F5] tabular-nums">
-                      {shipping === 0 ? t.free : `$${shipping.toFixed(2)}`}
+                      {shipping === 0
+                        ? t.free
+                        : formatPrice(shipping, currency, lang, {
+                            decimals: true,
+                          })}
                     </span>
                   </div>
                   <div className="pt-2.5 mt-1 border-t border-zinc-800 flex items-center justify-between">
@@ -328,7 +437,7 @@ export default function CartDrawer({
                       {t.total}
                     </span>
                     <span className="font-mono text-lg font-medium text-[#F4F4F5] tabular-nums">
-                      ${total.toFixed(2)}
+                      {formatPrice(total, currency, lang, { decimals: true })}
                     </span>
                   </div>
                 </div>
@@ -484,7 +593,7 @@ export default function CartDrawer({
                   {itemCount === 1 ? t.item : t.items})
                 </span>
                 <span className="font-mono text-lg font-medium text-[#F4F4F5] tabular-nums">
-                  ${total.toFixed(2)}
+                  {formatPrice(total, currency, lang, { decimals: true })}
                 </span>
               </div>
               <button
@@ -530,18 +639,36 @@ export default function CartDrawer({
                     {receipt.itemCount}
                   </span>
                 </div>
+                {receipt.discount > 0 && (
+                  <div className="flex justify-between text-[#E11D48]">
+                    <span>
+                      {t.discount}{' '}
+                      {receipt.promoCode ? `(${receipt.promoCode})` : ''}
+                    </span>
+                    <span className="font-mono tabular-nums">
+                      -
+                      {formatPrice(receipt.discount, receipt.currency, lang, {
+                        decimals: true,
+                      })}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-zinc-400">
                   <span>{t.shipping}</span>
                   <span className="font-mono text-zinc-200 tabular-nums">
                     {receipt.shipping === 0
                       ? t.free
-                      : `$${receipt.shipping.toFixed(2)}`}
+                      : formatPrice(receipt.shipping, receipt.currency, lang, {
+                          decimals: true,
+                        })}
                   </span>
                 </div>
                 <div className="pt-2.5 border-t border-zinc-800 flex justify-between font-semibold text-[#F4F4F5]">
                   <span>{t.totalPaid}</span>
                   <span className="font-mono tabular-nums">
-                    ${receipt.total.toFixed(2)}
+                    {formatPrice(receipt.total, receipt.currency, lang, {
+                      decimals: true,
+                    })}
                   </span>
                 </div>
               </div>

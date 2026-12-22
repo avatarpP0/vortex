@@ -1,8 +1,10 @@
 export type Language = 'en' | 'ar';
 
+export type Currency = 'USD' | 'EGP' | 'SAR' | 'EUR';
+
 export type Category = 'Shoes' | 'Hoodies' | 'Accessories';
 
-export type FilterCategory = 'All' | Category;
+export type FilterCategory = 'All' | Category | 'Saved';
 
 export type SortOption = 'featured' | 'price-asc' | 'price-desc';
 
@@ -41,6 +43,11 @@ export interface CartItem {
   quantity: number;
 }
 
+export interface AppliedPromo {
+  code: string;
+  percentOff: number;
+}
+
 export interface OrderReceipt {
   orderNumber: string;
   customerName: string;
@@ -49,7 +56,10 @@ export interface OrderReceipt {
   city: string;
   postalCode: string;
   subtotal: number;
+  discount: number;
+  promoCode?: string;
   shipping: number;
   total: number;
   itemCount: number;
+  currency: Currency;
 }
